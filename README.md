@@ -168,6 +168,31 @@ src/
 
 ## 🚀 Деплой
 
+### Docker (рекомендуется)
+
+1. **Создайте .env файл**
+```bash
+cp env.example .env
+# Отредактируйте .env и добавьте все необходимые переменные
+```
+
+2. **Соберите и запустите через Docker Compose**
+```bash
+docker-compose up -d --build
+```
+
+3. **Просмотр логов**
+```bash
+docker-compose logs -f vpn-bot
+```
+
+4. **Остановка**
+```bash
+docker-compose down
+```
+
+**Примечание:** Убедитесь, что в `.env` файле `WEBAPP_HOST=0.0.0.0` для работы в Docker (это устанавливается автоматически через docker-compose.yml).
+
 ### Настройка webhook
 
 1. **Установите webhook URL**

@@ -19,9 +19,12 @@ export class Config {
   // Видео или фото с отзывом
   public readonly VIDEO_REVIEW: string;
   
-  // YooKassa настройки (не используются, оставлены для совместимости)
+  // YooKassa настройки
+  public readonly YOOKASSA_MODE: 'test' | 'production';
   public readonly YOOKASSA_SHOP_ID: string;
   public readonly YOOKASSA_SECRET_KEY: string;
+  public readonly YOOKASSA_TEST_SHOP_ID: string;
+  public readonly YOOKASSA_TEST_SECRET_KEY: string;
   
   // Webhook настройки
   public readonly WEBHOOK_URL: string;
@@ -51,8 +54,11 @@ export class Config {
     this.BOT_TOKEN = process.env.BOT_TOKEN || '';
     this.DEFAULT_IMAGE_FILE_ID = process.env.DEFAULT_IMAGE_FILE_ID || '';
     this.VIDEO_REVIEW = process.env.VIDEO_REVIEW || '';
+    this.YOOKASSA_MODE = (process.env.YOOKASSA_MODE || 'test') as 'test' | 'production';
     this.YOOKASSA_SHOP_ID = process.env.YOOKASSA_SHOP_ID || '';
     this.YOOKASSA_SECRET_KEY = process.env.YOOKASSA_SECRET_KEY || '';
+    this.YOOKASSA_TEST_SHOP_ID = process.env.YOOKASSA_TEST_SHOP_ID || '';
+    this.YOOKASSA_TEST_SECRET_KEY = process.env.YOOKASSA_TEST_SECRET_KEY || '';
     this.WEBHOOK_URL = process.env.WEBHOOK_URL || '';
     this.WEBHOOK_PATH = process.env.WEBHOOK_PATH || '/webhook';
     this.WEBAPP_HOST = process.env.WEBAPP_HOST || 'localhost';
@@ -66,6 +72,58 @@ export class Config {
     // Проверяем обязательные переменные
     if (!this.BOT_TOKEN) {
       throw new Error('BOT_TOKEN is required');
+    }
+  }
+
+  /**
+   * Получает Shop ID для YooKassa в зависимости от режима
+   * @returns Shop ID (тестовый или продакшн)
+   */
+  public getYooKassaShopId(): string {
+    if (this.YOOKASSA_MODE === 'test') {
+      if (!this.YOOKASSA_TEST_SHOP_ID) {
+        throw new Error('YOOKASSA_TEST_SHOP_ID is required when YOOKASSA_MODE=test');
+      }
+      return this.YOOKASSA_TEST_SHOP_ID;
+    } else {
+      if (!this.YOOKASSA_SHOP_ID) {
+        throw new Error('YOOKASSA_SHOP_ID is required when YOOKASSA_MODE=production');
+      }
+      return this.YOOKASSA_SHOP_ID;
+    }
+  }
+
+  /**
+   * Получает Secret Key для YooKassa в зависимости от режима
+   * @returns Secret Key (тестовый или продакшн)
+   */
+  public getYooKassaSecretKey(): string {
+    if (this.YOOKASSA_MODE === 'test') {
+      if (!this.YOOKASSA_TEST_SECRET_KEY) {
+        throw new Error('YOOKASSA_TEST_SECRET_KEY is required when YOOKASSA_MODE=test');
+      }
+      return this.YOOKASSA_TEST_SECRET_KEY;
+    } else {
+      if (!this.YOOKASSA_SECRET_KEY) {
+        throw new Error('YOOKASSA_SECRET_KEY is required when YOOKASSA_MODE=production');
+      }
+      return this.YOOKASSA_SECRET_KEY;
+    }
+  }
+
+  /**
+   * Проверяет, что все необходимые YooKassa credentials настроены для текущего режима
+   * @throws Error если credentials не настроены
+   */
+  public validateYooKassaCredentials(): void {
+    if (this.YOOKASSA_MODE === 'test') {
+      if (!this.YOOKASSA_TEST_SHOP_ID || !this.YOOKASSA_TEST_SECRET_KEY) {
+        throw new Error('YooKassa test credentials are not configured. Please set YOOKASSA_TEST_SHOP_ID and YOOKASSA_TEST_SECRET_KEY');
+      }
+    } else {
+      if (!this.YOOKASSA_SHOP_ID || !this.YOOKASSA_SECRET_KEY) {
+        throw new Error('YooKassa production credentials are not configured. Please set YOOKASSA_SHOP_ID and YOOKASSA_SECRET_KEY');
+      }
     }
   }
 }

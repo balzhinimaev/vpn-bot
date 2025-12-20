@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  vpn-bot:
+    build: .
+    container_name: vpn-bot
+    restart: unless-stopped
+    ports:
+      - "${WEBAPP_PORT:-3001}:3001"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - WEBAPP_HOST=0.0.0.0
+    networks:
+      - vpn-bot-network
+
+networks:
+  vpn-bot-network:
+    driver: bridge
+
