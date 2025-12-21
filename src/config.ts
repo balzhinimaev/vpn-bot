@@ -44,10 +44,11 @@ export class Config {
   public readonly SUPPORT_TELEGRAM: string;
   
   // Тарифы в звездах Telegram
+  // ТЕСТОВЫЕ ЦЕНЫ: 1 звезда для всех тарифов (для тестирования)
   public readonly STARS_PRICES: StarsPrices = {
-    '2weeks': 49,   // 49 звезд за 14 дней
-    month: 99,      // 99 звезд за 1 месяц
-    '3months': 249  // 249 звезд за 3 месяца
+    '2weeks': 1,   // 1 звезда за 14 дней (тест)
+    month: 1,      // 1 звезда за 1 месяц (тест)
+    '3months': 1   // 1 звезда за 3 месяца (тест)
   };
 
   constructor() {
