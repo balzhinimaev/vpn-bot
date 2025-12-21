@@ -4,13 +4,13 @@ export function getStarsKeyboard(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
       [
-        { text: "100 ⭐ - 1 неделя", callback_data: "pay_stars_week" }
+        { text: "49 ⭐ - 14 дней", callback_data: "pay_stars_2weeks" }
       ],
       [
-        { text: "150 ⭐ - 2 недели", callback_data: "pay_stars_2weeks" }
+        { text: "99 ⭐ - 1 месяц", callback_data: "pay_stars_month" }
       ],
       [
-        { text: "200 ⭐ - 1 месяц", callback_data: "pay_stars_month" }
+        { text: "249 ⭐ - 3 месяца", callback_data: "pay_stars_3months" }
       ],
       [
         { text: "🎁 Пригласить друга - получить 1 день", callback_data: "referral_promo" }

@@ -120,6 +120,52 @@ export interface ReferralCode {
   referralCount: number;
 }
 
+// Интерфейсы для платежей Telegram Stars
+export type StarsPeriod = '2weeks' | 'month' | '3months';
+
+export interface StarsPaymentRequest {
+  telegramId: string;
+  paymentId: string;
+  providerPaymentId?: string;
+  totalAmount: number;
+  currency: 'XTR';
+  period: StarsPeriod;
+  invoicePayload: string;
+}
+
+export interface StarsPaymentSuccessResponse {
+  success: true;
+  payment: {
+    id: string;
+    telegramPaymentId: string;
+    amount: number;
+    status: 'completed';
+    createdAt: string;
+  };
+  subscription: {
+    id: string;
+    type: 'biweekly' | 'monthly' | 'quarterly';
+    status: 'active';
+    startsAt: string;
+    expiresAt: string;
+    daysAdded: number;
+  };
+  vpnAccount: {
+    id: string;
+    uuid: string;
+    email: string;
+    link: string;
+    isActive: true;
+    expiresAt: string;
+  } | null;
+}
+
+export interface StarsPaymentErrorResponse {
+  success: false;
+  error: string;
+  code: 'USER_NOT_FOUND' | 'INVALID_AMOUNT' | 'INTERNAL_ERROR';
+}
+
 export interface UserFullData {
   user: {
     id: string;
@@ -408,6 +454,62 @@ export class AuthService {
       return data;
     } catch (error) {
       console.error('❌ Get referral stats error:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Обрабатывает успешный платёж Telegram Stars
+   */
+  static async processStarsPayment(paymentData: StarsPaymentRequest): Promise<StarsPaymentSuccessResponse> {
+    if (!config.BACKEND_API_URL || !config.BOT_REGISTRATION_SECRET) {
+      throw new Error('Backend API configuration is missing');
+    }
+
+    const url = `${config.BACKEND_API_URL}/bot/payments/stars`;
+    
+    try {
+      console.log('💳 Processing Stars payment:', {
+        telegramId: paymentData.telegramId,
+        paymentId: paymentData.paymentId,
+        amount: paymentData.totalAmount,
+        period: paymentData.period
+      });
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-bot-secret': config.BOT_REGISTRATION_SECRET
+        },
+        body: JSON.stringify(paymentData)
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const errorData = data as StarsPaymentErrorResponse;
+        console.error('❌ Stars payment failed:', {
+          status: response.status,
+          error: errorData.error,
+          code: errorData.code
+        });
+        throw new Error(errorData.error || `Payment failed: ${response.status}`);
+      }
+
+      const successData = data as StarsPaymentSuccessResponse;
+      
+      console.log('✅ Stars payment processed successfully:', {
+        paymentId: successData.payment.id,
+        subscriptionType: successData.subscription.type,
+        expiresAt: successData.subscription.expiresAt,
+        daysAdded: successData.subscription.daysAdded,
+        hasVpnAccount: !!successData.vpnAccount
+      });
+
+      return successData;
+    } catch (error) {
+      console.error('❌ Process Stars payment error:', error);
       throw error;
     }
   }

@@ -71,11 +71,6 @@ export function registerPaymentHandlers(bot: Telegraf<Context>) {
   });
 
   // Обработчики выбора тарифа (звезды)
-  bot.action('pay_stars_week', async (ctx) => {
-    const price = config.STARS_PRICES.week;
-    await handleStarsPayment(ctx, 'week', price);
-  });
-
   bot.action('pay_stars_2weeks', async (ctx) => {
     const price = config.STARS_PRICES['2weeks'];
     await handleStarsPayment(ctx, '2weeks', price);
@@ -84,6 +79,11 @@ export function registerPaymentHandlers(bot: Telegraf<Context>) {
   bot.action('pay_stars_month', async (ctx) => {
     const price = config.STARS_PRICES.month;
     await handleStarsPayment(ctx, 'month', price);
+  });
+
+  bot.action('pay_stars_3months', async (ctx) => {
+    const price = config.STARS_PRICES['3months'];
+    await handleStarsPayment(ctx, '3months', price);
   });
 }
 
@@ -153,9 +153,9 @@ ${invoice}
 
 function getPeriodText(period: string): string {
   switch (period) {
-    case 'week': return '1 неделя';
-    case '2weeks': return '2 недели';
+    case '2weeks': return '14 дней';
     case 'month': return '1 месяц';
+    case '3months': return '3 месяца';
     default: return period;
   }
 }

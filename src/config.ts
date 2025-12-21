@@ -4,9 +4,9 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 export interface StarsPrices {
-  week: number;
   '2weeks': number;
   month: number;
+  '3months': number;
 }
 
 export class Config {
@@ -45,9 +45,9 @@ export class Config {
   
   // Тарифы в звездах Telegram
   public readonly STARS_PRICES: StarsPrices = {
-    week: 1,    // 100 звезд за 1 неделю
-    '2weeks': 150, // 150 звезд за 2 недели
-    month: 200     // 200 звезд за 1 месяц
+    '2weeks': 49,   // 49 звезд за 14 дней
+    month: 99,      // 99 звезд за 1 месяц
+    '3months': 249  // 249 звезд за 3 месяца
   };
 
   constructor() {

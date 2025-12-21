@@ -4,6 +4,9 @@ import express from 'express';
 import { config } from './config';
 import './types/session'; // Импортируем типы сессий
 
+// Импортируем сервисы
+import { AuthService, StarsPeriod } from './services/authService';
+
 // Импортируем обработчики
 import { registerStartHandlers } from './handlers/start';
 import { registerPaymentHandlers } from './handlers/payment';
@@ -120,24 +123,42 @@ bot.on('successful_payment', async (ctx) => {
     console.log('💰 Payment:', payment);
 
     if (payload.type === 'vpn_subscription') {
-      // Генерируем данные для VPN
-      const vpnCredentials = generateVPNCredentials(payload.user_id, payload.period);
-      
-      const successText = `🎉 <b>Оплата прошла успешно!</b>
+      // Отправляем платёж на бэкенд
+      const result = await AuthService.processStarsPayment({
+        telegramId: ctx.from.id.toString(),
+        paymentId: payment.telegram_payment_charge_id,
+        providerPaymentId: payment.provider_payment_charge_id,
+        totalAmount: payment.total_amount,
+        currency: 'XTR',
+        period: payload.period as StarsPeriod,
+        invoicePayload: payment.invoice_payload
+      });
+
+      // Формируем сообщение об успешной оплате
+      let successText = `🎉 <b>Оплата прошла успешно!</b>
 
 ⭐ <b>Период:</b> ${getPeriodText(payload.period)}
 💰 <b>Сумма:</b> ${payment.total_amount} звезд
+📅 <b>Активна до:</b> ${new Date(result.subscription.expiresAt).toLocaleDateString('ru-RU')}`;
+
+      // Если есть VPN аккаунт, показываем данные
+      if (result.vpnAccount) {
+        successText += `
 
 🔐 <b>Ваши данные для VPN:</b>
-👤 <b>Логин:</b> <code>${vpnCredentials.username}</code>
-🔑 <b>Пароль:</b> <code>${vpnCredentials.password}</code>
-🌐 <b>Сервер:</b> <code>${vpnCredentials.server}</code>
+🔗 <b>Ссылка для подключения:</b>
+<code>${result.vpnAccount.link}</code>
 
 📱 <b>Скачать приложение:</b>
 • <b>Android:</b> <a href="https://play.google.com/store/apps/details?id=com.v2ray.ang">V2RayNG</a>
 • <b>iOS:</b> <a href="https://apps.apple.com/app/v2box-v2ray-client/id6446814690">V2Box</a>
 
-⚠️ <i>Сохраните эти данные в надежном месте!</i>`;
+💡 <i>Скопируйте ссылку и вставьте в приложение</i>`;
+      }
+
+      successText += `
+
+⚠️ <i>Данные также доступны в разделе "Мои VPN данные"</i>`;
 
       // Формируем клавиатуру с кнопками
       const keyboard: InlineKeyboardButton[][] = [
@@ -190,10 +211,10 @@ app.post('/api/create-stars-invoice', async (req, res) => {
     }
 
     // Проверяем валидность периода
-    const validPeriods = ['week', '2weeks', 'month'];
+    const validPeriods = ['2weeks', 'month', '3months'];
     if (!validPeriods.includes(period)) {
       return res.status(400).json({
-        error: 'Invalid period. Must be one of: week, 2weeks, month'
+        error: 'Invalid period. Must be one of: 2weeks, month, 3months'
       });
     }
 
@@ -253,38 +274,13 @@ app.get('/api/payment-info', (req, res) => {
 // Вспомогательная функция для получения текста периода
 function getPeriodText(period: string): string {
   switch (period) {
-    case 'week': return '1 неделя';
-    case '2weeks': return '2 недели';
+    case '2weeks': return '14 дней';
     case 'month': return '1 месяц';
+    case '3months': return '3 месяца';
     default: return period;
   }
 }
 
-// Функция для генерации VPN данных
-function generateVPNCredentials(userId: number, period: string) {
-  const timestamp = Date.now();
-  const username = `user_${userId}_${timestamp}`;
-  const password = `pass_${Math.random().toString(36).substring(2, 15)}`;
-  const server = 'vpn.example.com'; // Замените на ваш реальный сервер
-  
-  return {
-    username,
-    password,
-    server,
-    period,
-    expiresAt: new Date(Date.now() + getPeriodDuration(period))
-  };
-}
-
-// Функция для получения длительности периода в миллисекундах
-function getPeriodDuration(period: string): number {
-  switch (period) {
-    case 'week': return 7 * 24 * 60 * 60 * 1000; // 7 дней
-    case '2weeks': return 14 * 24 * 60 * 60 * 1000; // 14 дней
-    case 'month': return 30 * 24 * 60 * 60 * 1000; // 30 дней
-    default: return 7 * 24 * 60 * 60 * 1000;
-  }
-}
 
 // Запускаем бота и сервер
 async function startBot() {
